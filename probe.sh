@@ -61,6 +61,7 @@ adb shell getprop sys.boot_completed
 adb root >/dev/null 2>&1; sleep 2; adb wait-for-device; adb shell id | cut -c1-40
 curl -fsSL -o /tmp/ankidroid.apk https://github.com/ankidroid/Anki-Android/releases/download/v2.25.3/variant-abi-AnkiDroid-2.25.3-x86_64.apk
 adb install -r /tmp/ankidroid.apk; echo "install rc=$?"
+adb shell appops set com.ichi2.anki MANAGE_EXTERNAL_STORAGE allow; adb shell pm grant com.ichi2.anki android.permission.READ_EXTERNAL_STORAGE; adb shell pm grant com.ichi2.anki android.permission.WRITE_EXTERNAL_STORAGE; adb shell pm grant com.ichi2.anki android.permission.POST_NOTIFICATIONS; echo "appops/grant rc=$?"
 adb shell monkey -p com.ichi2.anki -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
 sleep 8
 tapthrough
