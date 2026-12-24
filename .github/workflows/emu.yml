@@ -9,8 +9,7 @@ jobs:
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
-      - uses: actions/checkout@v4
-      - name: boot android emulator
+      - name: boot android emulator and probe ankidroid revlog
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
@@ -19,8 +18,17 @@ jobs:
           profile: pixel_6
           disable-animations: true
           script: |
+            set +e
             adb devices
-            adb shell getprop ro.product.model
-            adb shell getprop ro.build.version.release
-            adb shell getprop ro.build.version.sdk
-            uname -a; nproc; free -g | sed -n 2p
+            adb shell getprop sys.boot_completed
+            adb root; sleep 2; adb wait-for-device; adb shell id
+            curl -fsSL -o /tmp/ankidroid.apk https://github.com/ankidroid/Anki-Android/releases/download/v2.25.3/variant-abi-AnkiDroid-2.25.3-x86_64.apk
+            adb install -r /tmp/ankidroid.apk; echo "install rc=$?"
+            adb shell pm list packages | grep -i anki
+            adb shell am start -n com.ichi2.anki/.IntentHandler >/dev/null 2>&1 || adb shell monkey -p com.ichi2.anki -c android.intent.category.LAUNCHER 1
+            sleep 5
+            pull() { adb pull /data/data/com.ichi2.anki/databases/collection.anki2 /tmp/c.anki2 >/dev/null 2>&1 && python3 -c "import sqlite3;print('revlog', sqlite3.connect('/tmp/c.anki2').execute('select count(*) from revlog').fetchone()[0])" || echo "revlog: no db or no root"; }
+            pull; echo "t0 $(date -u +%H:%M:%S)"
+            sleep 120; pull; echo "t1 $(date -u +%H:%M:%S)"
+            adb shell ls -l /data/data/com.ichi2.anki/databases 2>&1 | head -5
+            adb shell dumpsys activity activities | grep -i anki | head -3
