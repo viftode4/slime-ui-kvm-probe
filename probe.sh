@@ -64,6 +64,8 @@ adb install -r /tmp/ankidroid.apk; echo "install rc=$?"
 adb shell appops set com.ichi2.anki MANAGE_EXTERNAL_STORAGE allow; adb shell pm grant com.ichi2.anki android.permission.READ_EXTERNAL_STORAGE; adb shell pm grant com.ichi2.anki android.permission.WRITE_EXTERNAL_STORAGE; adb shell pm grant com.ichi2.anki android.permission.POST_NOTIFICATIONS; echo "appops/grant rc=$?"
 adb shell monkey -p com.ichi2.anki -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
 sleep 8
+for i in 1 2 3; do adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml /tmp/u.xml >/dev/null 2>&1; if grep -q 'aerr_wait' /tmp/u.xml; then echo "dismiss launcher ANR (wait)"; adb shell input tap 540 1359; sleep 3; fi; done
+adb shell am start -n com.ichi2.anki/.IntroductionActivity >/dev/null 2>&1; echo "am start rc=$?"; sleep 6
 tapthrough
 adb shell dumpsys activity activities | grep -o 'topResumedActivity=[^ ]*' | head -1
 rv; echo "t0 $(date -u +%H:%M:%S)"
