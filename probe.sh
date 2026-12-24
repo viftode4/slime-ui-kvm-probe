@@ -41,6 +41,20 @@ PY
     adb shell ls $DB/collection.anki2 >/dev/null 2>&1 && { echo "collection present after $i rounds"; return; }
   done
   echo "no collection after tap-through"
+  echo "--- clickable/text nodes on last screen ---"
+  python3 -I - <<'PY2'
+import re
+try:
+    s=open('/tmp/u.xml',encoding='utf8').read()
+except Exception as e:
+    print('no xml', e); raise SystemExit
+for m in re.finditer(r'<node[^>]*>', s):
+    n=m.group(0)
+    t=re.search(r'text="([^"]*)"',n); r=re.search(r'resource-id="([^"]*)"',n)
+    c=re.search(r'clickable="(true|false)"',n); b=re.search(r'bounds="([^"]*)"',n)
+    if (t and t.group(1)) or (c and c.group(1)=='true'):
+        print('text=%r rid=%r click=%s bounds=%s' % (t.group(1) if t else '', r.group(1) if r else '', c.group(1) if c else '', b.group(1) if b else ''))
+PY2
 }
 adb devices
 adb shell getprop sys.boot_completed
